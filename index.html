@@ -42,7 +42,7 @@ header svg{display:block;margin:auto}
 #week{font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
 #grid{touch-action:pan-y;flex:1;grid-auto-rows:minmax(62px,1fr)}
 #grid button{border-top:1px solid var(--line);padding:4px 2px 2px;display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:0}
-#grid button:disabled{color:var(--mute);opacity:.5;cursor:default}
+#grid .later{color:var(--mute)}#grid .later .marks{opacity:.5}
 #grid button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink);border-radius:8px;border-color:transparent}
 .n{align-self:center;min-width:20px;height:20px;border-radius:10px;font-size:14px;line-height:20px;font-weight:500;text-align:center}
 .now .n{background:var(--ink);color:var(--bg)}
@@ -161,6 +161,8 @@ function write(next){
 const has=(d,a)=>logs[d]?.[a]===true;
 let note='',gymDays='';
 const say=t=>{note=t;$('msg').textContent=note||gymDays};
+// The calendar is open to the end of next year.
+const limit=()=>`${+today.slice(0,4)+1}-12-31`;
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 
 for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
@@ -168,15 +170,16 @@ for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).ma
 function render(){
  const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,dance:0,run:0};
  $('title').innerHTML=`${M+1}月<small>${Y}</small><svg width="14" height="14" aria-label="選擇年月" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 4 4 4-4"/></svg>`;
- $('next').disabled=key(Y,M,1).slice(0,7)>=today.slice(0,7);
+ $('next').disabled=key(Y,M,1).slice(0,7)>=limit().slice(0,7);
  $('next').style.opacity=$('next').disabled?.25:1;
  const focus=document.activeElement?.dataset?.d;
  let h='';
  for(let d=1;d<=n;d++){
   const k=key(Y,M,d),on=ACTS.filter(a=>has(k,a.id));
-  for(const a of on)count[a.id]=(count[a.id]||0)+1;
-  for(const s in setDays)if(on.some(a=>a.set===s))setDays[s]++;
-  h+=`<button data-d="${k}" class="${k===today?'now':''}" aria-pressed="${k===sel}" ${k>today?'disabled':''} ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>4?' three':on.length>2?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
+  // Plans for later days are shown, but only days up to today are counted.
+  if(k<=today)for(const a of on)count[a.id]=(count[a.id]||0)+1;
+  if(k<=today)for(const s in setDays)if(on.some(a=>a.set===s))setDays[s]++;
+  h+=`<button data-d="${k}" class="${k===today?'now':k>today?'later':''}" aria-pressed="${k===sel}" ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>4?' three':on.length>2?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
  }
  $('grid').innerHTML=h;
  if(focus)$('grid').querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true});
@@ -200,7 +203,7 @@ function toggle(a){
 
 function go(y,m){
  const t=new Date(y,m,1);
- if(key(t.getFullYear(),t.getMonth(),1)>today)return;
+ if(key(t.getFullYear(),t.getMonth(),1)>limit())return;
  Y=t.getFullYear();M=t.getMonth();
  sel=today.startsWith(key(Y,M,1).slice(0,7))?today:null;
  render();
@@ -226,22 +229,18 @@ $('today').onclick=()=>{today=now();go(+today.slice(0,4),+today.slice(5,7)-1)};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){sel=b.dataset.d;render()}};
 $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)toggle(b.dataset.a)};
 
-// Year and month wheels. Months after the current one are left out.
+// Year and month wheels.
 const ROW=44,FIRST=2015;
 const at=w=>Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollTop/ROW)));
 const mark=w=>{const i=at(w);[...w.children].forEach((c,j)=>c.setAttribute('aria-selected',i===j))};
-function fillMonths(){
- const last=FIRST+at($('wy'))===+today.slice(0,4)?+today.slice(5,7):12,w=$('wm');
- if(w.children.length!==last){const i=at(w);w.innerHTML=Array.from({length:last},(_,j)=>`<div role="option">${j+1}月</div>`).join('');w.scrollTop=Math.min(i,last-1)*ROW}
- mark(w);
-}
 $('title').onclick=()=>{
  today=now();
- $('wy').innerHTML=Array.from({length:+today.slice(0,4)-FIRST+1},(_,j)=>`<div role="option">${FIRST+j}年</div>`).join('');
+ $('wy').innerHTML=Array.from({length:+today.slice(0,4)-FIRST+2},(_,j)=>`<div role="option">${FIRST+j}年</div>`).join('');
+ $('wm').innerHTML=Array.from({length:12},(_,j)=>`<div role="option">${j+1}月</div>`).join('');
  $('picker').showModal();
- $('wy').scrollTop=(Y-FIRST)*ROW;mark($('wy'));fillMonths();$('wm').scrollTop=M*ROW;mark($('wm'));$('wm').focus({preventScroll:true});
+ $('wy').scrollTop=(Y-FIRST)*ROW;mark($('wy'));$('wm').scrollTop=M*ROW;mark($('wm'));$('wm').focus({preventScroll:true});
 };
-$('wy').onscroll=()=>{mark($('wy'));fillMonths()};
+$('wy').onscroll=()=>mark($('wy'));
 $('wm').onscroll=()=>mark($('wm'));
 for(const w of [$('wy'),$('wm')]){
  w.onclick=e=>{const i=[...w.children].indexOf(e.target);if(i>=0)w.scrollTo({top:i*ROW,behavior:'smooth'})};
