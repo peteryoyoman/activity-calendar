@@ -27,6 +27,9 @@ main{max-width:1040px;min-height:100%;margin:auto;padding:8px 12px 0;display:fle
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>try{const m=localStorage.getItem('activity-theme');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
+<meta property="og:title" content="活動月曆">
+<meta property="og:description" content="點一下就記錄今天練了什麼。不用登入，可以加到手機主畫面。">
+<meta property="og:image" content="https://peteryoyoman.github.io/activity-calendar/icon-512.png">
 </head>
 <body>
 <main>
@@ -105,6 +108,32 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 </section>
 </main>
 <style>
+#guide{position:fixed;inset:auto 0 0;width:100%;max-width:480px;margin:0 auto;padding:24px 20px 20px;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink)}
+#guide::backdrop{background:#0007}
+#guide header{gap:14px;padding:0 0 6px}#guide img{width:56px;height:56px;border-radius:13px;border:1px solid var(--line)}
+#guide h2{outline:0;margin:0;font-size:20px;line-height:1.25;font-weight:600}
+#guide p{margin:6px 0 0;font-size:15px;color:var(--mute)}
+#guide ol{list-style:none;margin:14px 0 0;padding:0}
+#guide li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);line-height:1.35}
+#guide li svg{flex:none;color:#2457e6}#guide li small{display:block;font-size:14px;color:var(--mute)}
+#guide .go{display:block;width:100%;min-height:50px;margin-top:14px;border-radius:25px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;line-height:50px;text-decoration:none}
+#how{margin-top:10px}
+#skip{display:block;width:100%;height:44px;margin-top:4px;color:var(--mute)}
+</style>
+<dialog id="guide" aria-labelledby="gt">
+<header><img src="icon-180.png" alt=""><div><h2 id="gt" tabindex="-1" autofocus>把活動月曆放到主畫面</h2></div></header>
+<p id="why">像 App 一樣直接打開，紀錄也比較不會被 Safari 清掉。請先加入再開始記錄。</p>
+<ol id="steps">
+<li><svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19V4M10 8.500 15 3.500l5 5M10 13H7v13h16V13h-3"/></svg><div>按 Safari 的「分享」<small>沒看到的話，先按網址列旁的「⋯」</small></div></li>
+<li><svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="22" height="22" rx="5"/><path d="M15 10v10M10 15h10"/></svg><div>往下滑，選「加入主畫面」<small>有「打開為網頁 App」的話，請保持開啟</small></div></li>
+<li><svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 16 6 6L24 9"/></svg><div>按「加入」，以後從主畫面打開</div></li>
+</ol>
+<a class="go" id="ext" href="?openExternalBrowser=1" hidden>用瀏覽器打開</a>
+<button class="go" id="copy" hidden>複製網址</button>
+<button class="go" id="install" hidden>加入主畫面</button>
+<button id="skip">先看看就好</button>
+</dialog>
+<style>
 #picker{position:fixed;inset:auto 0 0;width:100%;max-width:480px;margin:0 auto;padding:12px 16px 20px;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink)}
 #picker::backdrop{background:#0007}
 #picker[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40%)}}
@@ -123,7 +152,8 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 <div id="bar"><button id="cancel">取消</button><b>選擇年月</b><button id="done">完成</button></div>
 <div id="wheels"><div class="wheel" id="wy" role="listbox" aria-label="年" tabindex="0"></div><div class="wheel" id="wm" role="listbox" aria-label="月" tabindex="0"></div></div>
 <div id="tools"><button id="save">備份紀錄</button><button id="load">還原紀錄</button><input id="file" type="file" accept=".json,application/json" hidden>
-<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p></div>
+<p id="tip">紀錄只存在這台裝置的瀏覽器裡。</p>
+<button id="how" hidden>加入主畫面教學</button></div>
 </dialog>
 <script>
 {
@@ -279,7 +309,29 @@ $('file').onchange=async e=>{
 
 read();
 if(broken)say('這個瀏覽器目前不能儲存紀錄，請關閉無痕模式再試');
-if((/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))&&!navigator.standalone)$('ios').hidden=false;
+
+// Help people put the page on their home screen. iPhone has no way to do it for them,
+// so the steps are shown once; Android can offer a real install button.
+const UA=navigator.userAgent;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
+const installed=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+const inLine=/\bLine\//i.test(UA),inApp=inLine||/FBAN|FBAV|FB_IAB|Instagram|Threads|MicroMessenger/i.test(UA);
+let prompter=null;
+function guide(){
+ $('steps').hidden=inApp||!!prompter;$('ext').hidden=!inLine;$('copy').hidden=!inApp||inLine;$('install').hidden=!prompter||inApp;
+ if(inApp)$('why').textContent=inLine?'LINE 裡面不能加入主畫面，請先用瀏覽器打開。':'這個 App 裡面不能加入主畫面。請複製網址，貼到 Safari 或 Chrome 打開。';
+ else if(prompter)$('why').textContent='像 App 一樣直接打開，沒有網路也能用。請先加入再開始記錄。';
+ if(!$('guide').open)$('guide').showModal();
+}
+const seen=()=>{try{return localStorage.getItem('activity-guide')==='1'}catch{return false}};
+const offer=()=>{if(!installed&&!seen())guide()};
+$('skip').onclick=()=>$('guide').close();
+$('guide').addEventListener('close',()=>{if(!inApp)try{localStorage.setItem('activity-guide','1')}catch{}});
+$('copy').onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);$('copy').textContent='已複製'}catch{$('why').textContent='請手動複製這個網址：'+u}};
+$('install').onclick=async()=>{const e=prompter;prompter=null;$('guide').close();$('how').hidden=true;e?.prompt()};
+$('how').onclick=()=>{$('picker').close();guide()};
+addEventListener('beforeinstallprompt',e=>{if(!/Android/.test(UA))return;e.preventDefault();prompter=e;$('how').hidden=false;offer()});
+if(!installed&&(isIOS||inApp)){$('how').hidden=false;setTimeout(offer,400)}
 render();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
