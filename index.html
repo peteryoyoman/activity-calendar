@@ -14,6 +14,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f3f3f1);--mute:light-dark(#6a6a68,#a0a09c);--line:light-dark(#e6e6e3,#2e2e2c);--soft:light-dark(#f3f3f0,#222221)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
@@ -23,6 +24,7 @@ main{max-width:1040px;margin:auto;padding:14px 12px 28px}
 .shoulder{--c:#f7b500;--t:#1c1500}.dance{--c:#ff8fcb;--t:#34001e}.run{--c:#3fcdf0;--t:#00222c}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>try{const m=localStorage.getItem('activity-theme');if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
 </head>
 <body>
 <main>
@@ -54,6 +56,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:2
 <header>
 <h1 id="title" aria-live="polite"></h1>
 <button id="today">今天</button>
+<button id="theme"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path></path></svg></button>
 <button id="prev" aria-label="上個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
 <button id="next" aria-label="下個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button>
 </header>
@@ -66,26 +69,28 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:2
 #panel h3{display:flex;justify-content:space-between;margin:14px 0 8px;font-size:14px;font-weight:500}
 #panel h3 span{color:var(--mute);font-weight:400}
 .set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#cardio{grid-template-columns:repeat(2,minmax(0,1fr))}
-.set button{height:60px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
-#cardio button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
-.set b{font-size:17px;font-weight:600;line-height:1.25}
-.set span{font-size:13px;line-height:1.2;color:var(--mute)}
-.set button[aria-pressed=true]{background:var(--c);color:var(--t)}
+#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.set button,#solo button{width:100%;height:60px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
+#solo button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
+#panel b{font-size:17px;font-weight:600;line-height:1.25}
+.set button span{font-size:13px;line-height:1.2;color:var(--mute)}
+#panel button[aria-pressed=true]{background:var(--c);color:var(--t)}
 .set button[aria-pressed=true] span{color:inherit}
-.set button:disabled{cursor:default}
+#panel button:disabled{cursor:default}
 #msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--mute)}
 #tools{display:flex;gap:8px;margin-top:4px}
 #tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px}
 #tip{margin:12px 0 0;font-size:14px;color:var(--mute)}
-@media(min-width:760px){#panel{border:0;padding:12px 0 0}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button{height:72px}#cardio button{border-radius:36px}}
+@media(min-width:760px){#panel{border:0;padding:12px 0 0}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button,#solo button{height:72px}#solo button{border-radius:36px}}
 </style>
 <section id="panel" aria-label="記錄">
 <h2 id="day"></h2>
 <h3>健身<span id="gymN"></span></h3>
 <div class="set" id="gym"></div>
-<h3>跳舞・跑步<span id="cardioN"></span></h3>
-<div class="set" id="cardio"></div>
+<div id="solo">
+<div><h3>跳舞<span id="danceN"></span></h3><div id="dance"></div></div>
+<div><h3>跑步<span id="runN"></span></h3><div id="run"></div></div>
+</div>
 <p id="msg" role="status"></p>
 <div id="tools"><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 <p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p>
@@ -99,8 +104,8 @@ const ACTS=[
  {id:'back',name:'背',ch:'背',set:'gym'},
  {id:'chest',name:'胸',ch:'胸',set:'gym'},
  {id:'shoulder',name:'肩',ch:'肩',set:'gym'},
- {id:'dance',name:'跳舞',ch:'舞',set:'cardio'},
- {id:'run',name:'跑步',ch:'跑',set:'cardio'}];
+ {id:'dance',name:'跳舞',ch:'舞',set:'dance'},
+ {id:'run',name:'跑步',ch:'跑',set:'run'}];
 const pad=n=>String(n).padStart(2,'0');
 const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
 const now=()=>{const t=new Date();return key(t.getFullYear(),t.getMonth(),t.getDate())};
@@ -128,10 +133,10 @@ const has=(d,a)=>logs[d]?.[a]===true;
 const say=t=>{$('msg').textContent=t};
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 
-for(const s of ['gym','cardio'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
+for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}" aria-label="${a.name}">${s==='gym'?`<b>${a.name}</b><span></span>`:'<b></b>'}</button>`).join('');
 
 function render(){
- const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,cardio:0};
+ const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,dance:0,run:0};
  $('title').innerHTML=`${M+1}月<small>${Y}</small>`;
  $('next').disabled=key(Y,M,1).slice(0,7)>=today.slice(0,7);
  $('next').style.opacity=$('next').disabled?.25:1;
@@ -148,8 +153,8 @@ function render(){
  if(sel){const [y,m,d]=sel.split('-').map(Number);$('day').textContent=`${m}月${d}日 週${'日一二三四五六'[new Date(y,m-1,d).getDay()]}`}
  else $('day').textContent='點一個日期來記錄';
  const ok=sel&&!broken;
- for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;b.setAttribute('aria-pressed',!!sel&&has(sel,a.id));b.lastChild.textContent=`本月 ${count[a.id]||0}`}
- $('gymN').textContent=`本月 ${setDays.gym} 天`;$('cardioN').textContent=`本月 ${setDays.cardio} 天`;
+ for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=a.set==='gym'?`本月 ${count[a.id]||0}`:on?'已記錄':'記錄'}
+ for(const s in setDays)$(s+'N').textContent=`本月 ${setDays[s]} 天`;
 }
 
 function toggle(a){
@@ -169,6 +174,20 @@ function go(y,m){
  sel=today.startsWith(key(Y,M,1).slice(0,7))?today:null;
  render();
 }
+
+// Light / dark: follows the system until the person picks one.
+const darkMq=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>{const c=getComputedStyle(document.documentElement).colorScheme;return c==='dark'||c!=='light'&&darkMq.matches};
+function paintTheme(){
+ const d=isDark();
+ $('theme').setAttribute('aria-label',d?'切換為淺色':'切換為深色');
+ $('theme').querySelector('path').setAttribute('d',d?'M10 6.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7ZM10 1.500v1.500M10 17v1.500M1.500 10H3M17 10h1.500M4 4l1 1M15 15l1 1M4 16l1-1M15 5l1-1':'M17 11.500A7.200 7.200 0 0 1 8.500 3a7.200 7.200 0 1 0 8.500 8.500Z');
+ for(const m of document.querySelectorAll('meta[name=theme-color]'))if(document.documentElement.dataset.mode)m.content=d?'#141414':'#ffffff';
+}
+$('theme').onclick=()=>{const m=isDark()?'light':'dark';document.documentElement.dataset.mode=m;try{localStorage.setItem('activity-theme',m)}catch{}paintTheme()};
+darkMq.addEventListener('change',paintTheme);
+new MutationObserver(paintTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+paintTheme();
 
 $('prev').onclick=()=>go(Y,M-1);
 $('next').onclick=()=>go(Y,M+1);
