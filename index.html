@@ -36,6 +36,7 @@ h1{margin:0;flex:1;font-size:30px;line-height:1.05;font-weight:600}
 h1 small{font-size:14px;font-weight:400;color:var(--mute);margin-left:6px}
 header button{height:44px;min-width:38px;border-radius:22px}
 header svg{display:block;margin:auto}
+#title{white-space:nowrap;text-align:left}#title svg{display:inline-block;margin-left:4px;color:var(--mute)}
 #today{padding:0 6px;font-weight:500}
 #week,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #week{font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
@@ -57,14 +58,11 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 </style>
 <section id="cal" aria-label="月曆">
 <header>
-<h1 id="title" aria-live="polite"></h1>
+<h1><button id="title" aria-haspopup="dialog"></button></h1>
 <button id="today">今天</button>
 <button id="theme"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path></path></svg></button>
-<button id="more" aria-label="更多" aria-expanded="false" aria-controls="tools"><svg width="20" height="20" fill="currentColor"><circle cx="4" cy="10" r="1.700"/><circle cx="10" cy="10" r="1.700"/><circle cx="16" cy="10" r="1.700"/></svg></button>
 <button id="prev" aria-label="上個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
 <button id="next" aria-label="下個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button>
-<div id="tools" hidden><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden>
-<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p></div>
 </header>
 <div id="week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
 <div id="grid"></div>
@@ -90,7 +88,7 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 #panel button[aria-pressed=true] span{color:inherit}
 #panel button:disabled{cursor:default}
 #msg{margin:0;font-size:14px;line-height:1.3;color:var(--mute);text-align:right}
-#tools{position:absolute;top:48px;right:0;z-index:3;width:min(300px,100%);padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 8px 28px #0003}
+#tools{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 #tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px;margin-right:8px}
 #tip{margin:12px 0 0;font-size:14px;color:var(--mute)}
@@ -106,6 +104,27 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 </div>
 </section>
 </main>
+<style>
+#picker{position:fixed;inset:auto 0 0;width:100%;max-width:480px;margin:0 auto;padding:12px 16px 20px;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink)}
+#picker::backdrop{background:#0007}
+#picker[open]{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40%)}}
+#bar{display:flex;justify-content:space-between;align-items:center}
+#bar button{height:44px;padding:0 10px}#bar b{font-weight:500}#done{font-weight:600}#cancel{color:var(--mute)}
+#wheels{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#wheels::before{content:"";position:absolute;inset:88px 0;border-radius:12px;background:var(--soft)}
+.wheel{position:relative;height:220px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;padding:88px 0;text-align:center;outline-offset:-2px;-webkit-mask:linear-gradient(#0000,#000 40%,#000 60%,#0000);mask:linear-gradient(#0000,#000 40%,#000 60%,#0000)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{outline:2px solid var(--ink);border-radius:12px}
+.wheel div{height:44px;line-height:44px;font-size:20px;color:var(--mute);scroll-snap-align:center;cursor:pointer}
+.wheel [aria-selected=true]{color:var(--ink);font-weight:600}
+@media(min-width:760px){#picker{inset:0;margin:auto;height:fit-content;border-radius:20px}}
+</style>
+<dialog id="picker" aria-label="選擇年月">
+<div id="bar"><button id="cancel">取消</button><b>選擇年月</b><button id="done">完成</button></div>
+<div id="wheels"><div class="wheel" id="wy" role="listbox" aria-label="年" tabindex="0"></div><div class="wheel" id="wm" role="listbox" aria-label="月" tabindex="0"></div></div>
+<div id="tools"><button id="save">備份紀錄</button><button id="load">還原紀錄</button><input id="file" type="file" accept=".json,application/json" hidden>
+<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p></div>
+</dialog>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -148,7 +167,7 @@ for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).ma
 
 function render(){
  const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,dance:0,run:0};
- $('title').innerHTML=`${M+1}月<small>${Y}</small>`;
+ $('title').innerHTML=`${M+1}月<small>${Y}</small><svg width="14" height="14" aria-label="選擇年月" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 4 4 4-4"/></svg>`;
  $('next').disabled=key(Y,M,1).slice(0,7)>=today.slice(0,7);
  $('next').style.opacity=$('next').disabled?.25:1;
  const focus=document.activeElement?.dataset?.d;
@@ -206,6 +225,32 @@ $('next').onclick=()=>go(Y,M+1);
 $('today').onclick=()=>{today=now();go(+today.slice(0,4),+today.slice(5,7)-1)};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){sel=b.dataset.d;render()}};
 $('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)toggle(b.dataset.a)};
+
+// Year and month wheels. Months after the current one are left out.
+const ROW=44,FIRST=2015;
+const at=w=>Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollTop/ROW)));
+const mark=w=>{const i=at(w);[...w.children].forEach((c,j)=>c.setAttribute('aria-selected',i===j))};
+function fillMonths(){
+ const last=FIRST+at($('wy'))===+today.slice(0,4)?+today.slice(5,7):12,w=$('wm');
+ if(w.children.length!==last){const i=at(w);w.innerHTML=Array.from({length:last},(_,j)=>`<div role="option">${j+1}月</div>`).join('');w.scrollTop=Math.min(i,last-1)*ROW}
+ mark(w);
+}
+$('title').onclick=()=>{
+ today=now();
+ $('wy').innerHTML=Array.from({length:+today.slice(0,4)-FIRST+1},(_,j)=>`<div role="option">${FIRST+j}年</div>`).join('');
+ $('picker').showModal();
+ $('wy').scrollTop=(Y-FIRST)*ROW;mark($('wy'));fillMonths();$('wm').scrollTop=M*ROW;mark($('wm'));$('wm').focus({preventScroll:true});
+};
+$('wy').onscroll=()=>{mark($('wy'));fillMonths()};
+$('wm').onscroll=()=>mark($('wm'));
+for(const w of [$('wy'),$('wm')]){
+ w.onclick=e=>{const i=[...w.children].indexOf(e.target);if(i>=0)w.scrollTo({top:i*ROW,behavior:'smooth'})};
+ w.onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d){e.preventDefault();w.scrollTop=(at(w)+d)*ROW}else if(e.key==='Enter')$('done').click()};
+}
+$('done').onclick=()=>{const y=FIRST+at($('wy')),m=at($('wm'));$('picker').close();if(y!==Y||m!==M)go(y,m)};
+$('cancel').onclick=()=>$('picker').close();
+$('picker').onclick=e=>{if(e.target===$('picker')){const b=$('picker').getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)$('picker').close()}};
+
 let x0,y0;
 $('grid').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
 $('grid').addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-x0,dy=p.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(Y,M+(dx<0?1:-1))},{passive:true});
@@ -221,10 +266,6 @@ $('save').onclick=async()=>{
  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9000);
 };
 $('load').onclick=()=>$('file').click();
-const menu=v=>{$('tools').hidden=!v;$('more').setAttribute('aria-expanded',v)};
-$('more').onclick=()=>menu($('tools').hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('#more,#tip')&&e.target.id!=='file')menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
@@ -233,6 +274,7 @@ $('file').onchange=async e=>{
   for(const d in add)next[d]={...next[d],...add[d]};
   if(write(next))say(`已還原 ${Object.keys(add).length} 天的紀錄，原有的紀錄也保留`);
  }catch{say('這不是活動月曆的備份檔')}
+ $('picker').close();
  render();
 };
 
@@ -244,7 +286,7 @@ navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // Easter egg: a sleepy snail crosses the top of the panel now and then.
-// Tap the month name to call it; tap the snail and it hides for a moment.
+// Tap the weekday row to call it; tap the snail and it hides for a moment.
 let walk=null;
 function snail(){
  if(walk||document.hidden)return;
@@ -258,7 +300,7 @@ function snail(){
  walk.onfinish=()=>{b.remove();walk=null};
  b.onclick=e=>{e.stopPropagation();if(b.classList.contains('shy'))return;b.classList.add('shy');walk.pause();setTimeout(()=>{b.classList.remove('shy');walk?.play()},2200)};
 }
-$('title').addEventListener('click',snail);
+$('week').addEventListener('click',snail);
 const later=()=>setTimeout(()=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)snail();later()},60000+Math.random()*120000);
 setTimeout(snail,8000);later();
 }
