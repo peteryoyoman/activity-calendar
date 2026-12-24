@@ -189,8 +189,7 @@ function write(next){
 }
 
 const has=(d,a)=>logs[d]?.[a]===true;
-let note='',gymDays='';
-const say=t=>{note=t;$('msg').textContent=note||gymDays};
+const say=t=>{$('msg').textContent=t};
 // The calendar is open to the end of next year.
 const limit=()=>`${+today.slice(0,4)+1}-12-31`;
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
@@ -198,7 +197,7 @@ const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
 
 function render(){
- const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,dance:0,run:0};
+ const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={};
  $('title').innerHTML=`${M+1}月<small>${Y}</small><svg width="14" height="14" aria-label="選擇年月" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 5 4 4 4-4"/></svg>`;
  $('next').disabled=key(Y,M,1).slice(0,7)>=limit().slice(0,7);
  $('next').style.opacity=$('next').disabled?.25:1;
@@ -208,7 +207,6 @@ function render(){
   const k=key(Y,M,d),on=ACTS.filter(a=>has(k,a.id));
   // Plans for later days are shown, but only days up to today are counted.
   if(k<=today)for(const a of on)count[a.id]=(count[a.id]||0)+1;
-  if(k<=today)for(const s in setDays)if(on.some(a=>a.set===s))setDays[s]++;
   h+=`<button data-d="${k}" class="${k===today?'now':k>today?'later':''}" aria-pressed="${k===sel}" ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>4?' three':on.length>2?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
  }
  $('grid').innerHTML=h;
@@ -216,9 +214,8 @@ function render(){
  if(sel){const [y,m,d]=sel.split('-').map(Number);$('day').textContent=`${m}月${d}日 週${'日一二三四五六'[new Date(y,m-1,d).getDay()]}`}
  else $('day').textContent='點一個日期來記錄';
  const ok=sel&&!broken;
- for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=`本月 ${count[a.id]||0}`}
- gymDays=`健身本月 ${setDays.gym} 天`;$('msg').textContent=note||gymDays;
- $('today').hidden=sel===today;
+ for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=`本月 ${count[a.id]||0} 次`}
+  $('today').hidden=sel===today;
 }
 
 function toggle(a){
