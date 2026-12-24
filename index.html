@@ -16,10 +16,12 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-main{max-width:1040px;margin:auto;padding:14px 12px 28px}
+main{max-width:1040px;min-height:100%;margin:auto;padding:8px 12px 0;display:flex;flex-direction:column}
+#cal{flex:1;display:flex;flex-direction:column}
 .legs{--c:#2457e6;--t:#fff}.back{--c:#0d7d62;--t:#fff}.chest{--c:#d8322b;--t:#fff}
 .shoulder{--c:#f7b500;--t:#1c1500}.dance{--c:#ff8fcb;--t:#34001e}.run{--c:#3fcdf0;--t:#00222c}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -29,16 +31,16 @@ main{max-width:1040px;margin:auto;padding:14px 12px 28px}
 <body>
 <main>
 <style>
-header{display:flex;align-items:center;padding:0 4px 10px}
-h1{margin:0;flex:1;font-size:34px;line-height:1.05;font-weight:600}
-h1 small{font-size:16px;font-weight:400;color:var(--mute);margin-left:8px}
-header button{height:44px;min-width:44px;border-radius:22px}
+header{display:flex;align-items:center;padding:0 0 4px 4px;position:relative}
+h1{margin:0;flex:1;font-size:30px;line-height:1.05;font-weight:600}
+h1 small{font-size:14px;font-weight:400;color:var(--mute);margin-left:6px}
+header button{height:44px;min-width:38px;border-radius:22px}
 header svg{display:block;margin:auto}
-#today{padding:0 12px;font-weight:500}
+#today{padding:0 6px;font-weight:500}
 #week,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #week{font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
-#grid{touch-action:pan-y}
-#grid button{height:84px;border-top:1px solid var(--line);padding:4px 2px 2px;display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:0}
+#grid{touch-action:pan-y;flex:1;grid-auto-rows:minmax(62px,1fr)}
+#grid button{border-top:1px solid var(--line);padding:4px 2px 2px;display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:0}
 #grid button:disabled{color:var(--mute);opacity:.5;cursor:default}
 #grid button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink);border-radius:8px;border-color:transparent}
 .n{align-self:center;min-width:20px;height:20px;border-radius:10px;font-size:14px;line-height:20px;font-weight:500;text-align:center}
@@ -46,54 +48,62 @@ header svg{display:block;margin:auto}
 .marks{display:grid;gap:2px;padding:0 1px}
 .marks.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .marks i{font:600 13px/16px "PingFang TC","Noto Sans TC",sans-serif;height:16px;text-align:center;background:var(--c);color:var(--t);border-radius:3px;overflow:hidden}
+.marks.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 1px;padding:0}.marks.three i{font-size:12px}
 .marks .dance,.marks .run{border-radius:8px}
 @media(min-width:760px){
-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:28px 24px}
-#grid button{height:96px}.n{margin-bottom:3px}
+main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:28px 24px}
+#grid{grid-auto-rows:96px}.n{margin-bottom:3px}
 }
 </style>
-<section aria-label="月曆">
+<section id="cal" aria-label="月曆">
 <header>
 <h1 id="title" aria-live="polite"></h1>
 <button id="today">今天</button>
 <button id="theme"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path></path></svg></button>
+<button id="more" aria-label="更多" aria-expanded="false" aria-controls="tools"><svg width="20" height="20" fill="currentColor"><circle cx="4" cy="10" r="1.700"/><circle cx="10" cy="10" r="1.700"/><circle cx="16" cy="10" r="1.700"/></svg></button>
 <button id="prev" aria-label="上個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
 <button id="next" aria-label="下個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button>
+<div id="tools" hidden><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden>
+<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p></div>
 </header>
 <div id="week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
 <div id="grid"></div>
 </section>
 <style>
-#panel{border-top:1px solid var(--line);padding:14px 4px 0}
-#panel h2{margin:0;font-size:20px;font-weight:600;line-height:1.2}
-#panel h3{display:flex;justify-content:space-between;margin:14px 0 8px;font-size:14px;font-weight:500}
-#panel h3 span{color:var(--mute);font-weight:400}
+#panel{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:10px 4px 12px}
+#track{position:absolute;left:-12px;right:-12px;bottom:calc(100% - 1px);height:40px;overflow:hidden;pointer-events:none}
+#snail{position:absolute;left:0;bottom:0;width:58px;height:40px;pointer-events:auto}
+#snail svg{display:block;transform-origin:50% 100%}
+#snail .in{animation:inch 1.600s ease-in-out infinite;transform-origin:50% 100%}
+#snail .head{transition:transform .35s;transform-origin:30px 34px}
+#snail.shy .in{animation:none}#snail.shy .head{transform:translateX(-14px) scale(.35)}
+@keyframes inch{50%{transform:scaleX(.93) scaleY(1.040)}}
+#top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+#panel h2{margin:0;flex:none;font-size:18px;font-weight:600;line-height:1.2}
 .set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-.set button,#solo button{width:100%;height:60px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
+#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.set button,#solo button{width:100%;height:54px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
 #solo button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
 #panel b{font-size:17px;font-weight:600;line-height:1.25}
 #panel button span{font-size:13px;line-height:1.2;color:var(--mute)}
 #panel button[aria-pressed=true]{background:var(--c);color:var(--t)}
 #panel button[aria-pressed=true] span{color:inherit}
 #panel button:disabled{cursor:default}
-#msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--mute)}
-#tools{display:flex;gap:8px;margin-top:4px}
-#tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px}
+#msg{margin:0;font-size:14px;line-height:1.3;color:var(--mute);text-align:right}
+#tools{position:absolute;top:48px;right:0;z-index:3;width:min(300px,100%);padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 8px 28px #0003}
+[hidden]{display:none!important}
+#tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px;margin-right:8px}
 #tip{margin:12px 0 0;font-size:14px;color:var(--mute)}
-@media(min-width:760px){#panel{border:0;padding:12px 0 0}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button,#solo button{height:72px}#solo button{border-radius:36px}}
+@media(min-width:760px){#panel{position:relative;border:0;padding:12px 0 0;align-self:start}#track{bottom:auto;top:calc(100% + 12px);border-bottom:1px solid var(--line)}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button,#solo button{height:72px}#solo button{border-radius:36px}}
 </style>
 <section id="panel" aria-label="記錄">
-<h2 id="day"></h2>
-<h3>健身<span id="gymN"></span></h3>
+<div id="track"></div>
+<div id="top"><h2 id="day"></h2><p id="msg" role="status"></p></div>
 <div class="set" id="gym"></div>
 <div id="solo">
 <div id="dance"></div>
 <div id="run"></div>
 </div>
-<p id="msg" role="status"></p>
-<div id="tools"><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden></div>
-<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p>
 </section>
 </main>
 <script>
@@ -130,7 +140,8 @@ function write(next){
 }
 
 const has=(d,a)=>logs[d]?.[a]===true;
-const say=t=>{$('msg').textContent=t};
+let note='',gymDays='';
+const say=t=>{note=t;$('msg').textContent=note||gymDays};
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 
 for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
@@ -146,7 +157,7 @@ function render(){
   const k=key(Y,M,d),on=ACTS.filter(a=>has(k,a.id));
   for(const a of on)count[a.id]=(count[a.id]||0)+1;
   for(const s in setDays)if(on.some(a=>a.set===s))setDays[s]++;
-  h+=`<button data-d="${k}" class="${k===today?'now':''}" aria-pressed="${k===sel}" ${k>today?'disabled':''} ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>3?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
+  h+=`<button data-d="${k}" class="${k===today?'now':''}" aria-pressed="${k===sel}" ${k>today?'disabled':''} ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>4?' three':on.length>2?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
  }
  $('grid').innerHTML=h;
  if(focus)$('grid').querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true});
@@ -154,7 +165,8 @@ function render(){
  else $('day').textContent='點一個日期來記錄';
  const ok=sel&&!broken;
  for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=`本月 ${count[a.id]||0}`}
- $('gymN').textContent=`本月 ${setDays.gym} 天`;
+ gymDays=`健身本月 ${setDays.gym} 天`;$('msg').textContent=note||gymDays;
+ $('today').hidden=sel===today;
 }
 
 function toggle(a){
@@ -209,6 +221,10 @@ $('save').onclick=async()=>{
  const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9000);
 };
 $('load').onclick=()=>$('file').click();
+const menu=v=>{$('tools').hidden=!v;$('more').setAttribute('aria-expanded',v)};
+$('more').onclick=()=>menu($('tools').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#more,#tip')&&e.target.id!=='file')menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 $('file').onchange=async e=>{
  const f=e.target.files[0];e.target.value='';if(!f)return;
  try{
@@ -226,6 +242,25 @@ if((/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.t
 render();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// Easter egg: a sleepy snail crosses the top of the panel now and then.
+// Tap the month name to call it; tap the snail and it hides for a moment.
+let walk=null;
+function snail(){
+ if(walk||document.hidden)return;
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,right=Math.random()<.5,w=$('track').clientWidth;
+ const b=document.createElement('button');b.id='snail';b.setAttribute('aria-label','想睡的蝸牛');
+ b.innerHTML=`<svg width="58" height="40" viewBox="0 0 58 40" style="transform:scaleX(${right?1:-1})"><defs><clipPath id="shell"><circle cx="23" cy="20" r="14"/></clipPath></defs><g class="in"><g class="head"><path d="M30 38Q40 34 42 25 43 15 50 15 57 16 56 26 55 38 44 38Z" fill="#8fd6b4"/><path d="M47 17 45 8M52 17l2-9" stroke="#8fd6b4" stroke-width="2.500" stroke-linecap="round"/><circle cx="45" cy="7" r="3.400" fill="#fff"/><circle cx="54" cy="7" r="3.400" fill="#fff"/><path d="M41.600 7a3.400 3.400 0 0 1 6.800 0ZM50.600 7a3.400 3.400 0 0 1 6.800 0Z" fill="#5fae8c"/><circle cx="45.500" cy="8.300" r="1.200" fill="#17382b"/><circle cx="54.500" cy="8.300" r="1.200" fill="#17382b"/><path d="M50 26q2 1.500 4 0" stroke="#17382b" stroke-width="1.300" fill="none" stroke-linecap="round"/></g><path d="M2 38Q3 32 14 31H36Q44 32 46 38Z" fill="#8fd6b4"/><g clip-path="url(#shell)"><path d="M9 6h9v14H9z" fill="#2457e6"/><path d="M18 6h10v14H18z" fill="#0d7d62"/><path d="M28 6h9v14h-9z" fill="#d8322b"/><path d="M9 20h9v14H9z" fill="#f7b500"/><path d="M18 20h10v14H18z" fill="#ff8fcb"/><path d="M28 20h9v14h-9z" fill="#3fcdf0"/><path d="M18 6v28M28 6v28M9 20h28" stroke="#fff" stroke-width="1.500"/></g><circle cx="23" cy="20" r="14" fill="none" stroke="#17382b" stroke-width="1.500"/></g></svg>`;
+ $('track').append(b);
+ const from=right?-60:w+2,to=right?w+2:-60,mid=w/2-29;
+ walk=still?b.animate([{transform:`translateX(${mid}px)`},{transform:`translateX(${mid}px)`}],5000)
+  :b.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],w*75);
+ walk.onfinish=()=>{b.remove();walk=null};
+ b.onclick=e=>{e.stopPropagation();if(b.classList.contains('shy'))return;b.classList.add('shy');walk.pause();setTimeout(()=>{b.classList.remove('shy');walk?.play()},2200)};
+}
+$('title').addEventListener('click',snail);
+const later=()=>setTimeout(()=>{if(!matchMedia('(prefers-reduced-motion:reduce)').matches)snail();later()},60000+Math.random()*120000);
+setTimeout(snail,8000);later();
 }
 </script>
 </body>
