@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>活動月曆</title>
+<meta name="description" content="點一下就記錄今天做了什麼：腿、背、胸、肩、跳舞、跑步。不用登入，紀錄只存在自己的裝置。">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="活動月曆">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f3f3f1);--mute:light-dark(#6a6a68,#a0a09c);--line:light-dark(#e6e6e3,#2e2e2c);--soft:light-dark(#f3f3f0,#222221)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{max-width:1040px;margin:auto;padding:14px 12px 28px}
+.legs{--c:#2457e6;--t:#fff}.back{--c:#0d7d62;--t:#fff}.chest{--c:#d8322b;--t:#fff}
+.shoulder{--c:#f7b500;--t:#1c1500}.dance{--c:#ff8fcb;--t:#34001e}.run{--c:#3fcdf0;--t:#00222c}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;align-items:center;padding:0 4px 10px}
+h1{margin:0;flex:1;font-size:34px;line-height:1.05;font-weight:600}
+h1 small{font-size:16px;font-weight:400;color:var(--mute);margin-left:8px}
+header button{height:44px;min-width:44px;border-radius:22px}
+header svg{display:block;margin:auto}
+#today{padding:0 12px;font-weight:500}
+#week,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+#week{font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
+#grid{touch-action:pan-y}
+#grid button{height:84px;border-top:1px solid var(--line);padding:4px 2px 2px;display:flex;flex-direction:column;align-items:stretch;gap:3px;border-radius:0}
+#grid button:disabled{color:var(--mute);opacity:.5;cursor:default}
+#grid button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--ink);border-radius:8px;border-color:transparent}
+.n{align-self:center;min-width:20px;height:20px;border-radius:10px;font-size:14px;line-height:20px;font-weight:500;text-align:center}
+.now .n{background:var(--ink);color:var(--bg)}
+.marks{display:grid;gap:2px;padding:0 1px}
+.marks.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.marks i{font:600 13px/16px "PingFang TC","Noto Sans TC",sans-serif;height:16px;text-align:center;background:var(--c);color:var(--t);border-radius:3px;overflow:hidden}
+.marks .dance,.marks .run{border-radius:8px}
+@media(min-width:760px){
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:28px 24px}
+#grid button{height:96px}.n{margin-bottom:3px}
+}
+</style>
+<section aria-label="月曆">
+<header>
+<h1 id="title" aria-live="polite"></h1>
+<button id="today">今天</button>
+<button id="prev" aria-label="上個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button>
+<button id="next" aria-label="下個月"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button>
+</header>
+<div id="week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+<div id="grid"></div>
+</section>
+<style>
+#panel{border-top:1px solid var(--line);padding:14px 4px 0}
+#panel h2{margin:0;font-size:20px;font-weight:600;line-height:1.2}
+#panel h3{display:flex;justify-content:space-between;margin:14px 0 8px;font-size:14px;font-weight:500}
+#panel h3 span{color:var(--mute);font-weight:400}
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#cardio{grid-template-columns:repeat(2,minmax(0,1fr))}
+.set button{height:60px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
+#cardio button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
+.set b{font-size:17px;font-weight:600;line-height:1.25}
+.set span{font-size:13px;line-height:1.2;color:var(--mute)}
+.set button[aria-pressed=true]{background:var(--c);color:var(--t)}
+.set button[aria-pressed=true] span{color:inherit}
+.set button:disabled{cursor:default}
+#msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--mute)}
+#tools{display:flex;gap:8px;margin-top:4px}
+#tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px}
+#tip{margin:12px 0 0;font-size:14px;color:var(--mute)}
+@media(min-width:760px){#panel{border:0;padding:12px 0 0}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button{height:72px}#cardio button{border-radius:36px}}
+</style>
+<section id="panel" aria-label="記錄">
+<h2 id="day"></h2>
+<h3>健身<span id="gymN"></span></h3>
+<div class="set" id="gym"></div>
+<h3>跳舞・跑步<span id="cardioN"></span></h3>
+<div class="set" id="cardio"></div>
+<p id="msg" role="status"></p>
+<div id="tools"><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="tip">紀錄只存在這台裝置的瀏覽器裡。<span id="ios" hidden>建議用 Safari 的「分享」→「加入主畫面」，再從主畫面打開使用；太久沒開的網頁，Safari 可能會清掉紀錄。</span></p>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const ACTS=[
+ {id:'legs',name:'腿',ch:'腿',set:'gym'},
+ {id:'back',name:'背',ch:'背',set:'gym'},
+ {id:'chest',name:'胸',ch:'胸',set:'gym'},
+ {id:'shoulder',name:'肩',ch:'肩',set:'gym'},
+ {id:'dance',name:'跳舞',ch:'舞',set:'cardio'},
+ {id:'run',name:'跑步',ch:'跑',set:'cardio'}];
+const pad=n=>String(n).padStart(2,'0');
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const now=()=>{const t=new Date();return key(t.getFullYear(),t.getMonth(),t.getDate())};
+let today=now(),sel=today,Y=+today.slice(0,4),M=+today.slice(5,7)-1;
+const KEY='activity-log-v1';   // {"2026-12-24":{"legs":true}}
+let logs={},broken=false;
+
+// Keep only real dates and known activities, whatever the source.
+function clean(o){
+ const out={};
+ for(const [d,v] of Object.entries(o&&typeof o==='object'?o:{})){
+  if(!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)||!v||typeof v!=='object')continue;
+  const day={};for(const a of ACTS)if(v[a.id]===true)day[a.id]=true;
+  if(Object.keys(day).length)out[d]=day;
+ }
+ return out;
+}
+function read(){try{logs=clean(JSON.parse(localStorage.getItem(KEY)||'{}'));broken=false}catch{broken=true}}
+function write(next){
+ try{localStorage.setItem(KEY,JSON.stringify(next));logs=next;return true}
+ catch{say('沒有存成功，請確認不是無痕模式，且裝置還有空間');return false}
+}
+
+const has=(d,a)=>logs[d]?.[a]===true;
+const say=t=>{$('msg').textContent=t};
+const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
+
+for(const s of ['gym','cardio'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
+
+function render(){
+ const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,cardio:0};
+ $('title').innerHTML=`${M+1}月<small>${Y}</small>`;
+ $('next').disabled=key(Y,M,1).slice(0,7)>=today.slice(0,7);
+ $('next').style.opacity=$('next').disabled?.25:1;
+ const focus=document.activeElement?.dataset?.d;
+ let h='';
+ for(let d=1;d<=n;d++){
+  const k=key(Y,M,d),on=ACTS.filter(a=>has(k,a.id));
+  for(const a of on)count[a.id]=(count[a.id]||0)+1;
+  for(const s in setDays)if(on.some(a=>a.set===s))setDays[s]++;
+  h+=`<button data-d="${k}" class="${k===today?'now':''}" aria-pressed="${k===sel}" ${k>today?'disabled':''} ${d===1?`style="grid-column:${lead+1}"`:''} aria-label="${M+1}月${d}日${on.length?'，'+on.map(a=>a.name).join('、'):''}"><span class="n">${d}</span><span class="marks${on.length>3?' two':''}">${on.map(a=>`<i class="${a.id}">${a.ch}</i>`).join('')}</span></button>`;
+ }
+ $('grid').innerHTML=h;
+ if(focus)$('grid').querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true});
+ if(sel){const [y,m,d]=sel.split('-').map(Number);$('day').textContent=`${m}月${d}日 週${'日一二三四五六'[new Date(y,m-1,d).getDay()]}`}
+ else $('day').textContent='點一個日期來記錄';
+ const ok=sel&&!broken;
+ for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;b.setAttribute('aria-pressed',!!sel&&has(sel,a.id));b.lastChild.textContent=`本月 ${count[a.id]||0}`}
+ $('gymN').textContent=`本月 ${setDays.gym} 天`;$('cardioN').textContent=`本月 ${setDays.cardio} 天`;
+}
+
+function toggle(a){
+ read();
+ const day={...logs[sel]};
+ if(day[a])delete day[a];else day[a]=true;
+ const next={...logs,[sel]:day};
+ if(!Object.keys(day).length)delete next[sel];
+ if(write(next))say('');
+ render();
+}
+
+function go(y,m){
+ const t=new Date(y,m,1);
+ if(key(t.getFullYear(),t.getMonth(),1)>today)return;
+ Y=t.getFullYear();M=t.getMonth();
+ sel=today.startsWith(key(Y,M,1).slice(0,7))?today:null;
+ render();
+}
+
+$('prev').onclick=()=>go(Y,M-1);
+$('next').onclick=()=>go(Y,M+1);
+$('today').onclick=()=>{today=now();go(+today.slice(0,4),+today.slice(5,7)-1)};
+$('grid').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled){sel=b.dataset.d;render()}};
+$('panel').onclick=e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)toggle(b.dataset.a)};
+let x0,y0;
+$('grid').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+$('grid').addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-x0,dy=p.clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy))go(Y,M+(dx<0?1:-1))},{passive:true});
+document.addEventListener('visibilitychange',()=>{const t=now();if(!document.hidden&&t!==today){const was=sel===today;today=t;was?$('today').onclick():render()}});
+
+addEventListener('storage',e=>{if(e.key===KEY){read();render()}});
+
+$('save').onclick=async()=>{
+ const name=`活動月曆備份-${now()}.json`,f=new File([JSON.stringify({app:'activity-log',logs},null,1)],name,{type:'application/json'});
+ if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){
+  try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+ }
+ const l=document.createElement('a');l.href=URL.createObjectURL(f);l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),9000);
+};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const o=JSON.parse(await f.text());if(o?.app!=='activity-log')throw 0;
+  const add=clean(o.logs),next={...logs};
+  for(const d in add)next[d]={...next[d],...add[d]};
+  if(write(next))say(`已還原 ${Object.keys(add).length} 天的紀錄，原有的紀錄也保留`);
+ }catch{say('這不是活動月曆的備份檔')}
+ render();
+};
+
+read();
+if(broken)say('這個瀏覽器目前不能儲存紀錄，請關閉無痕模式再試');
+if((/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform))&&!navigator.standalone)$('ios').hidden=false;
+render();
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
