@@ -69,13 +69,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:2
 #panel h3{display:flex;justify-content:space-between;margin:14px 0 8px;font-size:14px;font-weight:500}
 #panel h3 span{color:var(--mute);font-weight:400}
 .set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
 .set button,#solo button{width:100%;height:60px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
 #solo button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
 #panel b{font-size:17px;font-weight:600;line-height:1.25}
-.set button span{font-size:13px;line-height:1.2;color:var(--mute)}
+#panel button span{font-size:13px;line-height:1.2;color:var(--mute)}
 #panel button[aria-pressed=true]{background:var(--c);color:var(--t)}
-.set button[aria-pressed=true] span{color:inherit}
+#panel button[aria-pressed=true] span{color:inherit}
 #panel button:disabled{cursor:default}
 #msg{min-height:20px;margin:12px 0 0;font-size:14px;color:var(--mute)}
 #tools{display:flex;gap:8px;margin-top:4px}
@@ -88,8 +88,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;padding:2
 <h3>健身<span id="gymN"></span></h3>
 <div class="set" id="gym"></div>
 <div id="solo">
-<div><h3>跳舞<span id="danceN"></span></h3><div id="dance"></div></div>
-<div><h3>跑步<span id="runN"></span></h3><div id="run"></div></div>
+<div id="dance"></div>
+<div id="run"></div>
 </div>
 <p id="msg" role="status"></p>
 <div id="tools"><button id="save">備份</button><button id="load">還原</button><input id="file" type="file" accept=".json,application/json" hidden></div>
@@ -133,7 +133,7 @@ const has=(d,a)=>logs[d]?.[a]===true;
 const say=t=>{$('msg').textContent=t};
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 
-for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}" aria-label="${a.name}">${s==='gym'?`<b>${a.name}</b><span></span>`:'<b></b>'}</button>`).join('');
+for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
 
 function render(){
  const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={},setDays={gym:0,dance:0,run:0};
@@ -153,8 +153,8 @@ function render(){
  if(sel){const [y,m,d]=sel.split('-').map(Number);$('day').textContent=`${m}月${d}日 週${'日一二三四五六'[new Date(y,m-1,d).getDay()]}`}
  else $('day').textContent='點一個日期來記錄';
  const ok=sel&&!broken;
- for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=a.set==='gym'?`本月 ${count[a.id]||0}`:on?'已記錄':'記錄'}
- for(const s in setDays)$(s+'N').textContent=`本月 ${setDays[s]} 天`;
+ for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=`本月 ${count[a.id]||0}`}
+ $('gymN').textContent=`本月 ${setDays.gym} 天`;
 }
 
 function toggle(a){
