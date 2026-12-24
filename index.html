@@ -40,6 +40,11 @@ h1 small{font-size:14px;font-weight:400;color:var(--mute);margin-left:6px}
 header button{height:44px;min-width:38px;border-radius:22px}
 header svg{display:block;margin:auto}
 #title{white-space:nowrap;text-align:left}#title svg{display:inline-block;margin-left:4px;color:var(--mute)}
+#stats{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px;border-radius:8px;background:var(--soft);text-align:center}
+#stats b{display:block;font-size:20px;line-height:1.1;font-weight:600}
+#stats u{display:block;height:5px;margin:4px 3px;background:var(--line);overflow:hidden}
+#stats u i{display:block;height:100%;width:0;background:var(--c);transition:width .3s}
+#stats small{display:block;font-size:13px;line-height:1.2;color:var(--mute)}
 #today{padding:0 6px;font-weight:500}
 #week,#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #week{font-size:13px;color:var(--mute);text-align:center;padding-bottom:6px}
@@ -69,10 +74,11 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 </header>
 <div id="week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
 <div id="grid"></div>
+<div id="stats" role="group" aria-label="本月次數"><div id="track"></div></div>
 </section>
 <style>
-#panel{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);padding:10px 4px 12px}
-#track{position:absolute;left:-12px;right:-12px;bottom:calc(100% - 1px);height:40px;overflow:hidden;pointer-events:none}
+#panel{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 4px 16px}
+#track{position:absolute;left:0;right:0;bottom:100%;height:40px;overflow:hidden;pointer-events:none}
 #snail{position:absolute;left:0;bottom:0;width:58px;height:40px;pointer-events:auto}
 #snail svg{display:block;transform-origin:50% 100%}
 #snail .in{animation:inch 1.600s ease-in-out infinite;transform-origin:50% 100%}
@@ -81,24 +87,20 @@ main{display:grid;min-height:0;grid-template-columns:minmax(0,1fr) 300px;gap:0 3
 @keyframes inch{50%{transform:scaleX(.93) scaleY(1.040)}}
 #top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
 #panel h2{margin:0;flex:none;font-size:18px;font-weight:600;line-height:1.2}
-.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-.set button,#solo button{width:100%;height:54px;border-radius:10px;background:var(--soft);box-shadow:inset 0 -4px var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:background .15s}
-#solo button{border-radius:30px;box-shadow:none;border:3px solid var(--c)}
-#panel b{font-size:17px;font-weight:600;line-height:1.25}
-#panel button span{font-size:13px;line-height:1.2;color:var(--mute)}
-#panel button[aria-pressed=true]{background:var(--c);color:var(--t)}
-#panel button[aria-pressed=true] span{color:inherit}
-#panel button:disabled{cursor:default}
+.set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-right:4px}
+#solo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;padding-right:4px}
+.set button,#solo button{width:100%;height:46px;border:2.500px solid var(--ink);border-radius:8px;background:var(--bg);box-shadow:4px 4px 0 var(--c);font-size:17px;font-weight:600;transition:transform .1s,box-shadow .1s,background .1s}
+#panel button[aria-pressed=true]{background:var(--c);color:var(--t);box-shadow:0 0 0 var(--c);transform:translate(4px,4px)}
+#panel button:not(:disabled):active{box-shadow:0 0 0 var(--c);transform:translate(4px,4px)}
+#panel button:disabled{cursor:default;opacity:.45}
 #msg{margin:0;font-size:14px;line-height:1.3;color:var(--mute);text-align:right}
 #tools{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 #tools button{height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);font-size:14px;margin-right:8px}
 #tip{margin:12px 0 0;font-size:14px;color:var(--mute)}
-@media(min-width:760px){#panel{position:relative;border:0;padding:12px 0 0;align-self:start}#track{bottom:auto;top:calc(100% + 12px);border-bottom:1px solid var(--line)}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button,#solo button{height:72px}#solo button{border-radius:36px}}
+@media(min-width:760px){#panel{position:relative;border:0;padding:12px 0 0;align-self:start}.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set button,#solo button{height:60px}}
 </style>
 <section id="panel" aria-label="記錄">
-<div id="track"></div>
 <div id="top"><h2 id="day"></h2><p id="msg" role="status"></p></div>
 <div class="set" id="gym"></div>
 <div id="solo">
@@ -194,7 +196,9 @@ const say=t=>{$('msg').textContent=t};
 const limit=()=>`${+today.slice(0,4)+1}-12-31`;
 const daysIn=(y,m)=>new Date(y,m+1,0).getDate();
 
-for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}"><b>${a.name}</b><span></span></button>`).join('');
+for(const s of ['gym','dance','run'])$(s).innerHTML=ACTS.filter(a=>a.set===s).map(a=>`<button id="act-${a.id}" class="${a.id}" data-a="${a.id}">${a.name}</button>`).join('');
+
+$('stats').insertAdjacentHTML('beforeend',ACTS.map(a=>`<div id="n-${a.id}" class="${a.id}"><b>0</b><u><i></i></u><small>${a.name}</small></div>`).join(''));
 
 function render(){
  const n=daysIn(Y,M),lead=new Date(Y,M,1).getDay(),count={};
@@ -214,7 +218,9 @@ function render(){
  if(sel){const [y,m,d]=sel.split('-').map(Number);$('day').textContent=`${m}月${d}日 週${'日一二三四五六'[new Date(y,m-1,d).getDay()]}`}
  else $('day').textContent='點一個日期來記錄';
  const ok=sel&&!broken;
- for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);b.lastChild.textContent=`本月 ${count[a.id]||0} 次`}
+ for(const a of ACTS){const b=$('act-'+a.id);b.disabled=!ok;const on=!!sel&&has(sel,a.id);b.setAttribute('aria-pressed',on);}
+ const most=Math.max(1,...Object.values(count));
+ for(const a of ACTS){const e=$('n-'+a.id),n=count[a.id]||0;e.querySelector('b').textContent=n;e.querySelector('i').style.width=n/most*100+'%'}
   $('today').hidden=sel===today;
 }
 
@@ -333,7 +339,7 @@ render();
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-// Easter egg: a sleepy snail crosses the top of the panel now and then.
+// Easter egg: a sleepy snail crosses the top of the monthly counts now and then.
 // Tap the weekday row to call it; tap the snail and it hides for a moment.
 let walk=null;
 function snail(){
